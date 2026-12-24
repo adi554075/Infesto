@@ -1,0 +1,24 @@
+name: Build Infesto
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: unzip -o jarvis.zip
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: "8.9" }
+      - name: Build
+        shell: bash
+        run: cd jarvis && gradle assembleDebug --stacktrace 2>&1 | tee ../log.txt
+      - name: Show errors
+        if: failure()
+        run: |
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          grep -E -A8 '^e:|What went wrong' log.txt | head -80 >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v6
+        with: { name: Infesto-apk, path: jarvis/app/build/outputs/apk/debug/app-debug.apk }
+        
